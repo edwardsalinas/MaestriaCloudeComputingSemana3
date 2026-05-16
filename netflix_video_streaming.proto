@@ -1,0 +1,89 @@
+syntax = "proto3";
+
+package netflix.streaming.v1;
+
+option go_package = "github.com/example/netflix-streaming/gen/netflix/streaming/v1;streamingv1";
+option java_multiple_files = true;
+option java_package = "com.example.netflix.streaming.v1";
+option java_outer_classname = "NetflixStreamingProto";
+
+service CatalogService {
+  rpc GetVideo(VideoRequest) returns (VideoMetadata);
+  rpc ListVideos(ListVideosRequest) returns (ListVideosResponse);
+}
+
+service PlaybackService {
+  rpc StartPlayback(StartPlaybackRequest) returns (PlaybackSession);
+  rpc StreamSegment(StreamSegmentRequest) returns (stream VideoChunk);
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+}
+
+message VideoRequest {
+  string video_id = 1;
+}
+
+message ListVideosRequest {
+  string genre = 1;
+  string language = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListVideosResponse {
+  repeated VideoMetadata videos = 1;
+  string next_page_token = 2;
+}
+
+message VideoMetadata {
+  string video_id = 1;
+  string title = 2;
+  string description = 3;
+  string genre = 4;
+  string language = 5;
+  int64 duration_seconds = 6;
+  repeated string available_qualities = 7; // e.g. 2160p, 1080p, 720p
+}
+
+message StartPlaybackRequest {
+  string user_id = 1;
+  string video_id = 2;
+  string quality = 3;
+  int64 start_position_seconds = 4;
+  string device_id = 5;
+}
+
+message PlaybackSession {
+  string session_id = 1;
+  string video_id = 2;
+  string quality = 3;
+  int64 started_at_unix = 4;
+  int32 recommended_chunk_size = 5;
+}
+
+message StreamSegmentRequest {
+  string session_id = 1;
+  string video_id = 2;
+  string quality = 3;
+  int64 start_offset_bytes = 4;
+  int32 chunk_size_bytes = 5;
+}
+
+message VideoChunk {
+  string session_id = 1;
+  string video_id = 2;
+  int64 offset_bytes = 3;
+  bytes data = 4;
+  bool is_last_chunk = 5;
+  string segment_id = 6;
+}
+
+message HeartbeatRequest {
+  string session_id = 1;
+  int64 current_position_seconds = 2;
+  int64 buffered_until_seconds = 3;
+}
+
+message HeartbeatResponse {
+  bool keep_alive = 1;
+  string message = 2;
+}
